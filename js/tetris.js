@@ -73,13 +73,15 @@ class Tetris {
 
   reset() {
     this.board = emptyBoard();
-    this.spawn();
     this.score = 0;
     this.lines = 0;
     this.gameOver = false;
     this.dropCounter = 0;
     this.dropInterval = 1400; // ms
     this.lastClearedLines = 0;
+    this.syncMode = false;     // when true, lockPiece does not auto-spawn
+    this.awaitingPeer = false; // set by lockPiece in syncMode; cleared by releaseSpawn
+    this.spawn();
   }
 
   spawn() {
@@ -110,14 +112,14 @@ class Tetris {
   }
 
   move(dx) {
-    if (this.gameOver) return;
+    if (this.gameOver || !this.current) return;
     if (!this.collides(this.current.shape, this.current.x + dx, this.current.y)) {
       this.current.x += dx;
     }
   }
 
   rotate(dir = 1) {
-    if (this.gameOver) return;
+    if (this.gameOver || !this.current) return;
     const next = (this.current.rotation + (dir > 0 ? 1 : 3)) % 4;
     const shape = PIECES[this.current.key].rot[next];
     // simple wall-kick: try original, then ±1, ±2
@@ -132,7 +134,7 @@ class Tetris {
   }
 
   softDrop() {
-    if (this.gameOver) return false;
+    if (this.gameOver || !this.current) return false;
     if (!this.collides(this.current.shape, this.current.x, this.current.y + 1)) {
       this.current.y += 1;
       this.score += 1;
@@ -143,12 +145,20 @@ class Tetris {
   }
 
   hardDrop() {
-    if (this.gameOver) return;
+    if (this.gameOver || !this.current) return;
     while (!this.collides(this.current.shape, this.current.x, this.current.y + 1)) {
       this.current.y += 1;
       this.score += 2;
     }
     this.lockPiece();
+  }
+
+  // Called by Game in sync mode once the peer has also locked.
+  releaseSpawn() {
+    if (this.awaitingPeer && !this.gameOver) {
+      this.awaitingPeer = false;
+      this.spawn();
+    }
   }
 
   lockPiece() {
@@ -163,7 +173,12 @@ class Tetris {
       }
     }
     this.lastClearedLines = this.clearLines();
-    this.spawn();
+    if (this.syncMode) {
+      this.awaitingPeer = true;
+      this.current = null; // no active piece while waiting for peer to lock
+    } else {
+      this.spawn();
+    }
   }
 
   clearLines() {
@@ -192,6 +207,9 @@ class Tetris {
     // Pending manual clears from hard/soft drops between frames.
     let cleared = this.lastClearedLines;
     this.lastClearedLines = 0;
+
+    // While waiting for the peer in sync mode, gravity pauses.
+    if (this.awaitingPeer) return cleared;
 
     this.dropCounter += dt;
     if (this.dropCounter >= this.dropInterval) {
@@ -229,7 +247,7 @@ class Tetris {
       }
     }
 
-    if (!this.gameOver) {
+    if (!this.gameOver && this.current) {
       // ghost piece
       let gy = this.current.y;
       while (!this.collides(this.current.shape, this.current.x, gy + 1)) gy++;
@@ -238,13 +256,21 @@ class Tetris {
       // active piece
       this.drawPiece(this.current.shape, this.current.x, this.current.y,
         PIECES[this.current.key].color, 1);
-    } else {
+    } else if (this.gameOver) {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#ff5d5d';
       ctx.font = 'bold 22px monospace';
       ctx.textAlign = 'center';
       ctx.fillText('GAME OVER', W/2, H/2);
+    }
+    if (this.awaitingPeer && !this.gameOver) {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#66f2c4';
+      ctx.font = 'bold 14px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('WAITING…', W/2, H/2);
     }
   }
 

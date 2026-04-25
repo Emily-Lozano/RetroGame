@@ -9,6 +9,8 @@ const Game = {
   paused: false,
   round: 1,
   themeIdx: 0,
+  difficulty: 'intermediate',
+  pacing: 'free', // 'free' | 'sync'
   match: { human: 0, ai: 0 },
 
   human: null,
@@ -45,16 +47,21 @@ const Game = {
     if (!this.human) {
       this.human = new Tetris(document.getElementById('board-human'));
       this.aiBoard = new Tetris(document.getElementById('board-ai'));
-      this.ai = new TetrisAI(this.aiBoard);
+      this.ai = new TetrisAI(this.aiBoard, this.difficulty);
     } else {
       this.human.reset();
       this.aiBoard.reset();
+      this.ai.setDifficulty(this.difficulty);
       this.ai.reset();
     }
+    const sync = this.pacing === 'sync';
+    this.human.syncMode = sync;
+    this.aiBoard.syncMode = sync;
     this.paused = false;
     this.show('game');
     document.getElementById('hud-round').textContent = this.round;
     document.getElementById('hud-theme').textContent = (THEMES[this.themeIdx] || 'classic').toUpperCase();
+    document.getElementById('hud-ai-diff').textContent = AI_DIFFICULTY[this.difficulty].label;
     this.refreshHud();
     this.startLoop();
   },
@@ -139,6 +146,13 @@ const Game = {
       const humanCleared = this.human.update(dt);
       const aiCleared = this.aiBoard.update(dt);
       this.ai.update(dt);
+
+      // Sync mode: once both boards are awaiting peer, release them together.
+      if (this.pacing === 'sync'
+          && this.human.awaitingPeer && this.aiBoard.awaitingPeer) {
+        this.human.releaseSpawn();
+        this.aiBoard.releaseSpawn();
+      }
 
       if ((humanCleared || aiCleared) && this.microbit) {
         this.microbit.beepRowClear();
@@ -225,6 +239,20 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-connect-camera').onclick = () => Game.enableCamera();
   document.getElementById('btn-connect-microbit').onclick = () => Game.enableMicrobit();
   document.getElementById('btn-start-round').onclick = () => Game.startRound();
+
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.onclick = () => {
+      Game.difficulty = btn.dataset.level;
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b === btn));
+    };
+  });
+
+  document.querySelectorAll('.pace-btn').forEach(btn => {
+    btn.onclick = () => {
+      Game.pacing = btn.dataset.pacing;
+      document.querySelectorAll('.pace-btn').forEach(b => b.classList.toggle('active', b === btn));
+    };
+  });
   document.getElementById('btn-end-game').onclick = () => {
     Game.match = { human: 0, ai: 0 };
     Game.round = 1;

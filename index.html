@@ -29,6 +29,27 @@
         <div><span class="score-label">ROUND</span><span id="menu-round">1</span></div>
       </div>
 
+      <div class="difficulty-row">
+        <span class="diff-label">PACING</span>
+        <div class="diff-buttons">
+          <button class="pace-btn active" data-pacing="free">FREE</button>
+          <button class="pace-btn" data-pacing="sync">SYNC</button>
+        </div>
+        <p class="diff-hint">
+          <b>Free:</b> each side gets their next piece the instant they lock the current one.<br/>
+          <b>Sync:</b> whoever locks first waits for the other &mdash; both get the next piece together.
+        </p>
+      </div>
+
+      <div class="difficulty-row">
+        <span class="diff-label">AI OPPONENT</span>
+        <div class="diff-buttons">
+          <button class="diff-btn" data-level="beginner">BEGINNER</button>
+          <button class="diff-btn active" data-level="intermediate">INTERMEDIATE</button>
+          <button class="diff-btn" data-level="expert">EXPERT</button>
+        </div>
+      </div>
+
       <button id="btn-start-round" class="primary-btn">START ROUND</button>
       <button id="btn-end-game" class="ghost-btn" hidden>END GAME</button>
 
@@ -71,7 +92,7 @@
       </div>
 
       <div class="hud-block">
-        <div class="hud-label">AI</div>
+        <div class="hud-label">AI &middot; <span id="hud-ai-diff">INTERMEDIATE</span></div>
         <canvas id="board-ai" width="200" height="400"></canvas>
         <div class="hud-stats">
           <span>Score <b id="hud-ai-score">0</b></span>

@@ -91,35 +91,61 @@ function evaluateBoard(board) {
        + AI_WEIGHTS.bumpiness * bumpiness(h);
 }
 
-// Find the best (rotation, x) to place the piece on `board`.
-// Returns { rotation, x, score } or null if no placement found.
-function bestPlacement(pieceKey, board) {
-  let best = null;
+// Enumerate every legal (rotation, x) placement and score it.
+// Returned list is sorted best-first.
+function rankPlacements(pieceKey, board) {
+  const out = [];
   for (let r = 0; r < 4; r++) {
     const shape = PIECES[pieceKey].rot[r];
     for (let x = -2; x < COLS; x++) {
-      // skip if even at top there's no fit (out of bounds horizontally)
       if (collidesOn(board, shape, x, 0)) continue;
       const y = dropY(board, shape, x);
       const newBoard = place(board, shape, x, y, PIECES[pieceKey].color);
-      const { board: cleared, cleared: linesCleared } = (() => {
-        const r2 = clearLinesOn(newBoard);
-        return { board: r2.board, cleared: r2.cleared };
-      })();
+      const { board: cleared, cleared: linesCleared } = clearLinesOn(newBoard);
       const score = evaluateBoard(cleared) + AI_WEIGHTS.lines * linesCleared;
-      if (!best || score > best.score) best = { rotation: r, x, score };
+      out.push({ rotation: r, x, score });
     }
   }
-  return best;
+  out.sort((a, b) => b.score - a.score);
+  return out;
+}
+
+// Difficulty tiers. Each one trades off how often the AI plays optimally
+// vs sloppily, and how fast it executes its plan.
+//   actionInterval: ms between micro-actions (rotate, shift, drop)
+//   randomChance:   probability of picking a random valid placement
+//                   instead of the best one — simulates a worse player
+//   topK:           when not picking randomly, choose uniformly from the
+//                   top-K placements (1 = always optimal)
+const AI_DIFFICULTY = {
+  beginner:     { actionInterval: 380, randomChance: 0.40, topK: 1, label: 'BEGINNER' },
+  intermediate: { actionInterval: 150, randomChance: 0.10, topK: 3, label: 'INTERMEDIATE' },
+  expert:       { actionInterval: 60,  randomChance: 0.0,  topK: 1, label: 'EXPERT' },
+};
+
+function pickPlacement(pieceKey, board, cfg) {
+  const ranked = rankPlacements(pieceKey, board);
+  if (ranked.length === 0) return null;
+  if (Math.random() < cfg.randomChance) {
+    return ranked[Math.floor(Math.random() * ranked.length)];
+  }
+  const k = Math.min(cfg.topK, ranked.length);
+  return ranked[Math.floor(Math.random() * k)];
 }
 
 class TetrisAI {
-  constructor(tetris) {
+  constructor(tetris, difficulty = 'intermediate') {
     this.t = tetris;
-    this.plan = null;       // {rotation, x}
+    this.plan = null;
     this.actionTimer = 0;
-    this.actionInterval = 120; // ms between micro-actions, gives a "thinking" feel
-    this.plannedFor = null; // piece reference we planned for
+    this.plannedFor = null;
+    this.setDifficulty(difficulty);
+  }
+
+  setDifficulty(level) {
+    this.difficulty = level;
+    this.cfg = AI_DIFFICULTY[level] || AI_DIFFICULTY.intermediate;
+    this.actionInterval = this.cfg.actionInterval;
   }
 
   reset() {
@@ -131,11 +157,13 @@ class TetrisAI {
   // Called every frame. dt = ms.
   update(dt) {
     if (this.t.gameOver) return;
+    // In sync mode the board may have no current piece while waiting for
+    // the human to lock theirs — just idle until it spawns.
+    if (!this.t.current) return;
 
     // Plan a fresh placement when a new piece spawns.
     if (this.plannedFor !== this.t.current) {
-      const plan = bestPlacement(this.t.current.key, this.t.board);
-      this.plan = plan;
+      this.plan = pickPlacement(this.t.current.key, this.t.board, this.cfg);
       this.plannedFor = this.t.current;
     }
     if (!this.plan) return;
@@ -159,3 +187,4 @@ class TetrisAI {
 }
 
 window.TetrisAI = TetrisAI;
+window.AI_DIFFICULTY = AI_DIFFICULTY;
