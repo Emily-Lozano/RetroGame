@@ -159,6 +159,28 @@ body[data-theme="mono"]    .theme-decor span[data-theme="mono"] {
   font-weight: 700;
 }
 
+.audio-row { margin-bottom: 18px; }
+.audio-controls {
+  display: flex; gap: 12px; align-items: center; justify-content: center;
+}
+.audio-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; letter-spacing: 1.5px; color: var(--fg-1);
+  cursor: pointer;
+  padding: 6px 10px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.14);
+}
+.audio-toggle:hover { color: var(--fg-0); border-color: var(--fg-0); }
+.audio-toggle input { accent-color: var(--accent); }
+#audio-volume {
+  flex: 1; max-width: 200px;
+  accent-color: var(--accent);
+}
+.audio-vol-tag {
+  font-size: 11px; color: var(--fg-1); min-width: 36px;
+  text-align: right;
+}
+
 .primary-btn {
   background: var(--accent);
   color: var(--bg-0);

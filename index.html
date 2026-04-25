@@ -76,6 +76,18 @@
         </div>
       </div>
 
+      <div class="audio-row">
+        <span class="diff-label">MUSIC</span>
+        <div class="audio-controls">
+          <label class="audio-toggle">
+            <input type="checkbox" id="audio-mute" />
+            <span>MUTE</span>
+          </label>
+          <input type="range" id="audio-volume" min="0" max="100" value="50" />
+          <span class="audio-vol-tag" id="audio-vol-tag">50%</span>
+        </div>
+      </div>
+
       <button id="btn-start-round" class="primary-btn">START ROUND</button>
       <button id="btn-end-game" class="ghost-btn" hidden>END GAME</button>
 
@@ -133,6 +145,19 @@
     <div class="overlay-card">
       <h2>PAUSED</h2>
       <p>Shake the micro:bit again or press <kbd>Esc</kbd> to resume.</p>
+
+      <div class="audio-row">
+        <span class="diff-label">MUSIC</span>
+        <div class="audio-controls">
+          <label class="audio-toggle">
+            <input type="checkbox" id="pause-audio-mute" />
+            <span>MUTE</span>
+          </label>
+          <input type="range" id="pause-audio-volume" min="0" max="100" value="50" />
+          <span class="audio-vol-tag" id="pause-audio-vol-tag">50%</span>
+        </div>
+      </div>
+
       <button id="btn-resume" class="primary-btn">RESUME</button>
       <button id="btn-quit" class="ghost-btn">QUIT TO MENU</button>
     </div>
@@ -161,6 +186,7 @@
   <script src="js/ai.js"></script>
   <script src="js/handTracking.js"></script>
   <script src="js/microbit.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

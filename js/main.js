@@ -19,6 +19,7 @@ const Game = {
 
   hand: null,
   microbit: null,
+  music: null,
 
   cameraOn: false,
   microbitOn: false,
@@ -62,6 +63,7 @@ const Game = {
     this.aiBoard.syncMode = true;
     this.paused = false;
     this.show('game');
+    if (this.music) this.music.start();
     document.getElementById('hud-round').textContent = this.round;
     document.getElementById('hud-theme').textContent = (THEMES[this.themeIdx] || 'classic').toUpperCase();
     document.getElementById('hud-ai-diff').textContent = AI_DIFFICULTY[this.difficulty].label;
@@ -71,6 +73,7 @@ const Game = {
 
   endRound() {
     this.stopLoop();
+    if (this.music) this.music.stop();
     const humanLost = this.human.gameOver;
     const aiLost = this.aiBoard.gameOver;
 
@@ -263,12 +266,51 @@ window.addEventListener('DOMContentLoaded', () => {
     Game.paused = false;
     Game.showOverlay('pause', false);
     Game.stopLoop();
+    if (Game.music) Game.music.stop();
     Game.show('menu');
     Game.refreshMenu();
   };
 
   document.getElementById('btn-next-round').onclick = () => Game.nextRound();
   document.getElementById('btn-end-match').onclick = () => Game.endMatch();
+
+  // Music controls. AudioContext can only be created from a user gesture,
+  // so we instantiate the music engine lazily on first interaction.
+  Game.music = new TetrisMusic();
+
+  // Both the menu and the pause overlay get their own pair of controls.
+  // They mirror each other through a single state held by Game.music, so
+  // a change in either place updates the other.
+  const audioControls = [
+    { mute: 'audio-mute',       vol: 'audio-volume',       tag: 'audio-vol-tag' },
+    { mute: 'pause-audio-mute', vol: 'pause-audio-volume', tag: 'pause-audio-vol-tag' },
+  ].map(({ mute, vol, tag }) => ({
+    mute: document.getElementById(mute),
+    vol:  document.getElementById(vol),
+    tag:  document.getElementById(tag),
+  }));
+
+  function syncAudioUi() {
+    const v = Math.round(Game.music.volume * 100);
+    for (const c of audioControls) {
+      c.mute.checked = Game.music.muted;
+      c.vol.value = v;
+      c.tag.textContent = v + '%';
+    }
+  }
+  Game.syncAudioUi = syncAudioUi;
+
+  Game.music.setVolume(parseInt(audioControls[0].vol.value, 10) / 100);
+  syncAudioUi();
+
+  for (const c of audioControls) {
+    c.mute.onchange = () => { Game.music.setMuted(c.mute.checked); syncAudioUi(); };
+    c.vol.oninput = () => {
+      const v = parseInt(c.vol.value, 10);
+      Game.music.setVolume(v / 100);
+      syncAudioUi();
+    };
+  }
 
   // Keyboard fallback
   window.addEventListener('keydown', (e) => {
