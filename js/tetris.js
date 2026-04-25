@@ -78,7 +78,7 @@ class Tetris {
     this.lines = 0;
     this.gameOver = false;
     this.dropCounter = 0;
-    this.dropInterval = 800; // ms
+    this.dropInterval = 1400; // ms
     this.lastClearedLines = 0;
   }
 
@@ -181,7 +181,7 @@ class Tetris {
       const points = [0, 100, 300, 500, 800][cleared] || 0;
       this.score += points;
       // speed up gradually
-      this.dropInterval = Math.max(120, 800 - Math.floor(this.lines / 10) * 60);
+      this.dropInterval = Math.max(350, 1400 - Math.floor(this.lines / 10) * 80);
     }
     return cleared;
   }

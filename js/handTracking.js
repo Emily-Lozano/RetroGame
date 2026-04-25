@@ -20,8 +20,11 @@ class HandTracker {
 
     // State
     this.lastMoveAt = 0;
-    this.lastRotateAt = 0;
-    this.lastAngle = null;
+    this.lastFingerAngle = null;   // angle from palm center -> middle fingertip last frame
+    this.rotationAccum = 0;        // running sum of fingertip arc angle (radians)
+    this.rotateThreshold = 0.85;   // ~49°: how much arc fires one rotation
+    this.rotateJitterFloor = 0.012; // per-frame deltas below this are treated as noise
+    this.rotateIdleDecay = 0.88;   // when fingertip is essentially still, bleed off the accumulator
     this.lastY = null;
     this.lastYTime = 0;
     this.softDropping = false;
@@ -124,20 +127,55 @@ class HandTracker {
       else if (palmX > this.zones.right) { this.onMove(-1); this.lastMoveAt = now; }
     }
 
-    // ===== Rotation: angle from wrist (0) to middle_mcp (9) =====
-    const dx = lm[9].x - lm[0].x;
-    const dy = lm[9].y - lm[0].y;
-    const angle = Math.atan2(dy, dx); // radians, -pi..pi
-    if (this.lastAngle !== null) {
-      let delta = angle - this.lastAngle;
-      while (delta > Math.PI) delta -= 2*Math.PI;
-      while (delta < -Math.PI) delta += 2*Math.PI;
-      if (now - this.lastRotateAt > 350) {
-        if (delta > 0.45)       { this.onRotate(+1); this.lastRotateAt = now; this.lastAngle = angle; }
-        else if (delta < -0.45) { this.onRotate(-1); this.lastRotateAt = now; this.lastAngle = angle; }
-        else this.lastAngle = angle;
+    // ===== Rotation: arc the fingertips around the palm center =====
+    // We measure the angle from the palm center to the middle fingertip
+    // (lm[12]) and accumulate per-frame change as a running arc. When the
+    // arc exceeds the threshold in either direction, we fire one rotate
+    // and reset the accumulator. This makes slow continuous "knob-turning"
+    // gestures register, where a single-frame delta check would miss them.
+    // Visual mirror flips the rotation sense, so we negate to match the
+    // direction the user sees their fingers swing.
+    const fdx = lm[12].x - palmX;
+    const fdy = lm[12].y - palmY;
+    const fingerAngle = Math.atan2(fdy, fdx);
+    if (this.lastFingerAngle !== null) {
+      let d = fingerAngle - this.lastFingerAngle;
+      while (d > Math.PI)  d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+
+      if (Math.abs(d) < this.rotateJitterFloor) {
+        // hand basically still — let any half-built rotation bleed off so
+        // a stale partial sweep doesn't trigger when the user pauses
+        this.rotationAccum *= this.rotateIdleDecay;
+      } else {
+        this.rotationAccum += d;
       }
-    } else this.lastAngle = angle;
+
+      if (this.rotationAccum >= this.rotateThreshold) {
+        this.onRotate(-1); // mirror flip: visual CW -> negative engine dir
+        this.rotationAccum = 0;
+      } else if (this.rotationAccum <= -this.rotateThreshold) {
+        this.onRotate(+1);
+        this.rotationAccum = 0;
+      }
+    }
+    this.lastFingerAngle = fingerAngle;
+
+    // Visualize the accumulator as an arc on the overlay (debug aid).
+    if (Math.abs(this.rotationAccum) > 0.05) {
+      ctx.strokeStyle = this.rotationAccum > 0 ? '#66f2c4' : '#ff5fa2';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(
+        palmX * this.overlay.width,
+        palmY * this.overlay.height,
+        24,
+        0,
+        this.rotationAccum,
+        this.rotationAccum < 0
+      );
+      ctx.stroke();
+    }
 
     // ===== Soft drop while hand is in lower zone =====
     const wantDrop = palmY > this.dropZoneY;
@@ -158,7 +196,7 @@ class HandTracker {
     this.lastY = palmY;
     this.lastYTime = now;
 
-    this.onDebug(`x:${palmX.toFixed(2)} y:${palmY.toFixed(2)} a:${angle.toFixed(2)}`);
+    this.onDebug(`x:${palmX.toFixed(2)} y:${palmY.toFixed(2)} arc:${this.rotationAccum.toFixed(2)}`);
   }
 }
 
