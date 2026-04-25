@@ -58,6 +58,18 @@ function randomPiece() {
   return PIECE_KEYS[Math.floor(Math.random() * PIECE_KEYS.length)];
 }
 
+// Shared piece sequence. Both boards keep their own piece index but pull
+// from the same lazily-generated queue, so the N-th piece is always the
+// same key for both — even when one player is ahead of the other.
+class PieceBag {
+  constructor() { this.queue = []; }
+  get(i) {
+    while (this.queue.length <= i) this.queue.push(randomPiece());
+    return this.queue[i];
+  }
+  reset() { this.queue = []; }
+}
+
 function emptyBoard() {
   const b = [];
   for (let y = 0; y < ROWS; y++) b.push(new Array(COLS).fill(null));
@@ -65,9 +77,10 @@ function emptyBoard() {
 }
 
 class Tetris {
-  constructor(canvas) {
+  constructor(canvas, bag = null) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.bag = bag || new PieceBag();
     this.reset();
   }
 
@@ -81,11 +94,12 @@ class Tetris {
     this.lastClearedLines = 0;
     this.syncMode = false;     // when true, lockPiece does not auto-spawn
     this.awaitingPeer = false; // set by lockPiece in syncMode; cleared by releaseSpawn
+    this.pieceIndex = 0;       // index into the shared bag
     this.spawn();
   }
 
   spawn() {
-    const key = randomPiece();
+    const key = this.bag.get(this.pieceIndex++);
     const shape = PIECES[key].rot[0];
     this.current = {
       key,
@@ -296,6 +310,7 @@ class Tetris {
 
 // expose globally (no module bundler in this project)
 window.Tetris = Tetris;
+window.PieceBag = PieceBag;
 window.PIECES = PIECES;
 window.COLS = COLS;
 window.ROWS = ROWS;

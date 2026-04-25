@@ -16,6 +16,7 @@ const Game = {
   human: null,
   aiBoard: null,
   ai: null,
+  bag: null,
 
   hand: null,
   microbit: null,
@@ -45,10 +46,14 @@ const Game = {
   // ===== Round flow =====
   startRound() {
     if (!this.human) {
-      this.human = new Tetris(document.getElementById('board-human'));
-      this.aiBoard = new Tetris(document.getElementById('board-ai'));
+      this.bag = new PieceBag();
+      this.human = new Tetris(document.getElementById('board-human'), this.bag);
+      this.aiBoard = new Tetris(document.getElementById('board-ai'), this.bag);
       this.ai = new TetrisAI(this.aiBoard, this.difficulty);
     } else {
+      // Reset the shared bag BEFORE the boards so their first spawn
+      // both pull piece #0 from the same fresh queue.
+      this.bag.reset();
       this.human.reset();
       this.aiBoard.reset();
       this.ai.setDifficulty(this.difficulty);
