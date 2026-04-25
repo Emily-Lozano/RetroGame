@@ -28,6 +28,47 @@ html, body {
 
 button { font-family: inherit; cursor: pointer; }
 
+/* ====== Theme decorations (column of glyphs at each edge) ====== */
+.theme-decor {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  font-size: 26px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.55;
+}
+.theme-decor.side-left  { left: 22px; }
+.theme-decor.side-right { right: 22px; }
+.theme-decor span { display: none; animation: floaty 5s ease-in-out infinite alternate; }
+.theme-decor span:nth-child(2) { animation-delay: -1.6s; }
+.theme-decor span:nth-child(3) { animation-delay: -3.2s; }
+
+/* Show only the glyphs whose data-theme matches the active body theme. */
+body[data-theme="classic"] .theme-decor span[data-theme="classic"],
+body[data-theme="neon"]    .theme-decor span[data-theme="neon"],
+body[data-theme="forest"]  .theme-decor span[data-theme="forest"],
+body[data-theme="sunset"]  .theme-decor span[data-theme="sunset"],
+body[data-theme="mono"]    .theme-decor span[data-theme="mono"] {
+  display: block;
+}
+
+/* Mono theme uses geometric Unicode shapes that take the accent color. */
+.mono-glyph { color: var(--accent); }
+
+@keyframes floaty {
+  0%   { transform: translateY(0); }
+  100% { transform: translateY(-8px); }
+}
+
+/* On narrow viewports the boards crowd the edges — hide decor there. */
+@media (max-width: 900px) {
+  .theme-decor { display: none; }
+}
+
 /* ====== Screens ====== */
 .screen {
   position: absolute; inset: 0;
