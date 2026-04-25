@@ -63,7 +63,7 @@ const Game = {
     this.aiBoard.syncMode = true;
     this.paused = false;
     this.show('game');
-    if (this.music) this.music.start();
+    if (this.music) this.music.play(this.difficulty);
     document.getElementById('hud-round').textContent = this.round;
     document.getElementById('hud-theme').textContent = (THEMES[this.themeIdx] || 'classic').toUpperCase();
     document.getElementById('hud-ai-diff').textContent = AI_DIFFICULTY[this.difficulty].label;
@@ -73,7 +73,7 @@ const Game = {
 
   endRound() {
     this.stopLoop();
-    if (this.music) this.music.stop();
+    if (this.music) this.music.stop(); // let win/lose jingles breathe
     const humanLost = this.human.gameOver;
     const aiLost = this.aiBoard.gameOver;
 
@@ -113,6 +113,7 @@ const Game = {
     this.showOverlay('roundend', false);
     this.show('menu');
     this.refreshMenu();
+    if (this.music) this.music.play('menu');
     document.getElementById('btn-end-game').hidden = (this.match.human === 0 && this.match.ai === 0);
   },
 
@@ -266,7 +267,7 @@ window.addEventListener('DOMContentLoaded', () => {
     Game.paused = false;
     Game.showOverlay('pause', false);
     Game.stopLoop();
-    if (Game.music) Game.music.stop();
+    if (Game.music) Game.music.play('menu');
     Game.show('menu');
     Game.refreshMenu();
   };
@@ -311,6 +312,14 @@ window.addEventListener('DOMContentLoaded', () => {
       syncAudioUi();
     };
   }
+
+  // Browsers require a user gesture before AudioContext can produce sound.
+  // Start the menu music on the user's first click anywhere on the page.
+  const armMenuMusic = () => {
+    if (Game.screen === 'menu') Game.music.play('menu');
+  };
+  window.addEventListener('pointerdown', armMenuMusic, { once: true });
+  window.addEventListener('keydown',     armMenuMusic, { once: true });
 
   // Keyboard fallback
   window.addEventListener('keydown', (e) => {

@@ -1,21 +1,25 @@
 // =============================================================
-// Background music — Korobeiniki ("Tetris Theme A").
-// The melody is a 19th-century Russian folk song in the public domain.
-// We synthesize it on the fly with the Web Audio API (square-wave
-// oscillator + simple amplitude envelope) so no audio file is shipped.
+// Background music engine.
+// All melodies are derived from public-domain material (Russian folk
+// songs in the Korobeiniki / Kalinka tradition + Grieg's "In the Hall
+// of the Mountain King" for the menu) and synthesized on the fly via
+// the Web Audio API — no audio files are shipped.
+//
+// Each song lives in SONGS and specifies tempo, waveform, optional bass
+// doubling, and a sequence of [pitch, beats] pairs (null pitch = rest).
+// Beats are scaled to seconds by the per-song bpm.
 // =============================================================
 
 const NOTE_HZ = {
-  A3: 220.00, B3: 246.94,
+  A2: 110.00, B2: 123.47,
+  C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
   C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
   C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
-  C6: 1046.50,
+  C6: 1046.50, D6: 1174.66, E6: 1318.51,
 };
 
-// Theme notated as [pitch, beats]. `null` pitch = rest. Beats are
-// scaled to seconds by the bpm in TetrisMusic.
-const TETRIS_THEME = [
-  // -------- Phrase A --------
+// ---------- Korobeiniki (the canonical Tetris melody) ----------
+const KOROBEINIKI = [
   ['E5', 1.0], ['B4', 0.5], ['C5', 0.5],
   ['D5', 1.0], ['C5', 0.5], ['B4', 0.5],
   ['A4', 1.0], ['A4', 0.5], ['C5', 0.5],
@@ -23,8 +27,7 @@ const TETRIS_THEME = [
   ['B4', 1.5], ['C5', 0.5],
   ['D5', 1.0], ['E5', 1.0],
   ['C5', 1.0], ['A4', 1.0],
-  ['A4', 1.0], [null,  1.0],
-  // -------- Phrase B --------
+  ['A4', 1.0], [null, 1.0],
   ['D5', 1.5], ['F5', 0.5],
   ['A5', 1.0], ['G5', 0.5], ['F5', 0.5],
   ['E5', 1.5], ['C5', 0.5],
@@ -32,24 +35,89 @@ const TETRIS_THEME = [
   ['B4', 1.0], ['B4', 0.5], ['C5', 0.5],
   ['D5', 1.0], ['E5', 1.0],
   ['C5', 1.0], ['A4', 1.0],
-  ['A4', 1.0], [null,  1.0],
+  ['A4', 1.0], [null, 1.0],
 ];
+
+// ---------- "In the Hall of the Mountain King" (Grieg, 1875) ----------
+// Slow, mysterious, climbs in octaves. Used for the menu.
+const MOUNTAIN_KING = [
+  ['A3', 0.5], ['B3', 0.5], ['C4', 0.5], ['D4', 0.5],
+  ['E4', 0.5], ['C4', 0.5], ['E4', 1.0],
+  ['D4', 0.5], ['B3', 0.5], ['D4', 0.5], ['A3', 0.5],
+  ['B3', 1.5], [null, 0.5],
+
+  ['A3', 0.5], ['B3', 0.5], ['C4', 0.5], ['D4', 0.5],
+  ['E4', 0.5], ['C4', 0.5], ['E4', 1.0],
+  ['D4', 0.5], ['F4', 0.5], ['E4', 1.5], [null, 0.5],
+
+  ['A4', 0.5], ['B4', 0.5], ['C5', 0.5], ['D5', 0.5],
+  ['E5', 0.5], ['C5', 0.5], ['E5', 1.0],
+  ['D5', 0.5], ['B4', 0.5], ['D5', 0.5], ['A4', 0.5],
+  ['B4', 1.5], [null, 0.5],
+
+  ['A4', 0.5], ['B4', 0.5], ['C5', 0.5], ['D5', 0.5],
+  ['E5', 0.5], ['C5', 0.5], ['E5', 1.0],
+  ['D5', 0.5], ['F5', 0.5], ['E5', 1.5], [null, 0.5],
+];
+
+// ---------- Beginner: gentle Russian folk-style melody, A minor ----------
+// Loosely modeled on the slow lyrical sections of Korobeiniki/Kalinka,
+// stripped down so the player can focus on placements.
+const BEGINNER_THEME = [
+  ['A4', 1.0], ['C5', 1.0], ['E5', 1.0], ['C5', 1.0],
+  ['D5', 1.0], ['B4', 1.0], ['A4', 2.0],
+  ['G4', 1.0], ['B4', 1.0], ['D5', 1.0], ['B4', 1.0],
+  ['C5', 1.0], ['A4', 1.0], ['G4', 2.0],
+
+  ['A4', 1.0], ['C5', 1.0], ['E5', 1.0], ['G5', 1.0],
+  ['F5', 1.0], ['E5', 1.0], ['D5', 1.0], ['C5', 1.0],
+  ['B4', 2.0], ['A4', 2.0],
+  [null, 1.0],
+];
+
+const SONGS = {
+  menu: {
+    notes: MOUNTAIN_KING,
+    bpm: 100,
+    waveform: 'triangle',
+    bassWaveform: null,
+    masterScale: 0.85,
+  },
+  beginner: {
+    notes: BEGINNER_THEME,
+    bpm: 110,
+    waveform: 'triangle',
+    bassWaveform: null,
+    masterScale: 0.95,
+  },
+  intermediate: {
+    notes: KOROBEINIKI,
+    bpm: 144,
+    waveform: 'square',
+    bassWaveform: null,
+    masterScale: 1.0,
+  },
+  expert: {
+    notes: KOROBEINIKI,
+    bpm: 184,
+    waveform: 'square',
+    bassWaveform: 'sawtooth', // grittier bass octave doubles each note
+    masterScale: 1.05,
+  },
+};
 
 class TetrisMusic {
   constructor() {
     this.ctx = null;
     this.master = null;
     this.muted = false;
-    this.volume = 0.5;        // 0..1
-    this.bpm = 144;           // tempo
+    this.volume = 0.5;
     this.playing = false;
     this.activeOscs = new Set();
     this.loopTimeout = null;
+    this.currentSong = null;
   }
 
-  // AudioContext can only be created/resumed inside a user-gesture handler.
-  // resume() is async; await it so the context is running before we
-  // schedule notes (otherwise the first batch can be silently dropped).
   async ensureContext() {
     if (!this.ctx) {
       const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -76,8 +144,12 @@ class TetrisMusic {
     if (this.master) this.master.gain.value = this.muted ? 0 : this.volume;
   }
 
-  async start() {
-    if (this.playing) return;
+  // Switch to a new song and (re)start playback.
+  async play(songKey) {
+    if (!SONGS[songKey]) { console.warn('[music] unknown song', songKey); return; }
+    if (this.currentSong === songKey && this.playing) return;
+    this.stop();
+    this.currentSong = songKey;
     const ok = await this.ensureContext();
     if (!ok) return;
     this.playing = true;
@@ -91,38 +163,41 @@ class TetrisMusic {
     this.activeOscs.clear();
   }
 
-  // Schedule one full pass of the theme, then chain another via setTimeout.
   scheduleLoop() {
-    if (!this.playing || !this.ctx) return;
-    const beat = 60 / this.bpm; // seconds per beat
+    if (!this.playing || !this.ctx || !this.currentSong) return;
+    const song = SONGS[this.currentSong];
+    const beat = 60 / song.bpm;
     let when = this.ctx.currentTime + 0.05;
     const startedAt = when;
-    for (const [pitch, beats] of TETRIS_THEME) {
+    for (const [pitch, beats] of song.notes) {
       const dur = beats * beat;
-      if (pitch) this.playNote(pitch, when, dur * 0.92);
+      if (pitch) this.playNote(pitch, when, dur * 0.92, song);
       when += dur;
     }
     const totalSeconds = when - startedAt;
     this.loopTimeout = setTimeout(() => this.scheduleLoop(), totalSeconds * 1000);
   }
 
-  playNote(name, when, duration) {
+  playNote(name, when, duration, song) {
     const freq = NOTE_HZ[name];
     if (!freq) return;
-    const osc = this.ctx.createOscillator();
-    osc.type = 'square';
-    osc.frequency.value = freq;
+    this.scheduleVoice(freq, when, duration, song.waveform, 0.55 * song.masterScale, 0.40 * song.masterScale);
+    if (song.bassWaveform) {
+      // octave-down bass at lower amplitude — gives the expert song its weight
+      this.scheduleVoice(freq / 2, when, duration, song.bassWaveform, 0.32, 0.22);
+    }
+  }
 
-    // Simple AD envelope so the chiptune doesn't click.
+  scheduleVoice(freq, when, duration, waveform, peak, sustain) {
+    const osc = this.ctx.createOscillator();
+    osc.type = waveform;
+    osc.frequency.value = freq;
     const env = this.ctx.createGain();
-    const peak = 0.55;
-    const sustain = 0.40;
     env.gain.setValueAtTime(0, when);
     env.gain.linearRampToValueAtTime(peak,    when + 0.006);
     env.gain.linearRampToValueAtTime(sustain, when + 0.04);
     env.gain.setValueAtTime(sustain,          when + Math.max(duration - 0.03, 0.05));
     env.gain.linearRampToValueAtTime(0,       when + duration);
-
     osc.connect(env);
     env.connect(this.master);
     osc.start(when);
