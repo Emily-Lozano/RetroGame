@@ -158,28 +158,6 @@ body[data-theme="mono"]    .theme-decor span[data-theme="mono"] {
   border-color: var(--accent-2);
   font-weight: 700;
 }
-.pace-btn {
-  background: transparent;
-  color: var(--fg-1);
-  border: 1px solid rgba(255,255,255,0.14);
-  padding: 8px 18px;
-  border-radius: 8px;
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  font-family: inherit;
-}
-.pace-btn:hover { color: var(--fg-0); border-color: var(--fg-0); }
-.pace-btn.active {
-  background: var(--accent);
-  color: var(--bg-0);
-  border-color: var(--accent);
-  font-weight: 700;
-}
-.diff-hint {
-  font-size: 11px; color: var(--fg-1); margin: 8px 0 0;
-  line-height: 1.5;
-}
-.diff-hint b { color: var(--fg-0); }
 
 .primary-btn {
   background: var(--accent);

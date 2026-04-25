@@ -10,7 +10,6 @@ const Game = {
   round: 1,
   themeIdx: 0,
   difficulty: 'intermediate',
-  pacing: 'free', // 'free' | 'sync'
   match: { human: 0, ai: 0 },
 
   human: null,
@@ -59,9 +58,8 @@ const Game = {
       this.ai.setDifficulty(this.difficulty);
       this.ai.reset();
     }
-    const sync = this.pacing === 'sync';
-    this.human.syncMode = sync;
-    this.aiBoard.syncMode = sync;
+    this.human.syncMode = true;
+    this.aiBoard.syncMode = true;
     this.paused = false;
     this.show('game');
     document.getElementById('hud-round').textContent = this.round;
@@ -152,9 +150,8 @@ const Game = {
       const aiCleared = this.aiBoard.update(dt);
       this.ai.update(dt);
 
-      // Sync mode: once both boards are awaiting peer, release them together.
-      if (this.pacing === 'sync'
-          && this.human.awaitingPeer && this.aiBoard.awaitingPeer) {
+      // Sync pacing: once both boards have locked their piece, release them together.
+      if (this.human.awaitingPeer && this.aiBoard.awaitingPeer) {
         this.human.releaseSpawn();
         this.aiBoard.releaseSpawn();
       }
@@ -252,12 +249,6 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   });
 
-  document.querySelectorAll('.pace-btn').forEach(btn => {
-    btn.onclick = () => {
-      Game.pacing = btn.dataset.pacing;
-      document.querySelectorAll('.pace-btn').forEach(b => b.classList.toggle('active', b === btn));
-    };
-  });
   document.getElementById('btn-end-game').onclick = () => {
     Game.match = { human: 0, ai: 0 };
     Game.round = 1;
