@@ -32,7 +32,7 @@ class HandTracker {
     this.lastHardDropAt = 0;
 
     this.zones = { left: 0.4, right: 0.6 };  // normalized x bands
-    this.dropZoneY = 0.7; // hand below this y triggers soft drop
+    this.dropZoneY = 0.75; // hand must be in the bottom quarter to trigger soft drop
 
     this.hands = null;
     this.camera = null;
@@ -114,9 +114,14 @@ class HandTracker {
       ctx.fill();
     }
 
-    // Palm center (avg of wrist + middle_mcp)
-    const palmX = (lm[0].x + lm[9].x) / 2;
-    const palmY = (lm[0].y + lm[9].y) / 2;
+    // Palm center: use the middle MCP (base of the middle finger) alone.
+    // The wrist landmark (lm[0]) is often clipped below the frame when the
+    // user holds their hand up in front of the camera; MediaPipe still
+    // infers a position for it (typically near y≈1.0), which would pull a
+    // wrist+MCP average artificially downward and trigger soft drop even
+    // when the visible hand is at the middle of the frame.
+    const palmX = lm[9].x;
+    const palmY = lm[9].y;
 
     // ===== Lateral move =====
     // The webcam image is mirrored visually, so left-on-screen corresponds
