@@ -81,6 +81,11 @@ class Tetris {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.bag = bag || new PieceBag();
+    // Drop speed knobs — overridable per round (e.g. by difficulty tier).
+    // baseDropInterval is the starting gravity period; minDropInterval is
+    // the floor it can be sped up to as lines clear.
+    this.baseDropInterval = 1400;
+    this.minDropInterval = 350;
     this.reset();
   }
 
@@ -90,7 +95,7 @@ class Tetris {
     this.lines = 0;
     this.gameOver = false;
     this.dropCounter = 0;
-    this.dropInterval = 1400; // ms
+    this.dropInterval = this.baseDropInterval; // ms
     this.lastClearedLines = 0;
     this.syncMode = false;     // when true, lockPiece does not auto-spawn
     this.awaitingPeer = false; // set by lockPiece in syncMode; cleared by releaseSpawn
@@ -210,7 +215,10 @@ class Tetris {
       const points = [0, 100, 300, 500, 800][cleared] || 0;
       this.score += points;
       // speed up gradually
-      this.dropInterval = Math.max(350, 1400 - Math.floor(this.lines / 10) * 80);
+      this.dropInterval = Math.max(
+        this.minDropInterval,
+        this.baseDropInterval - Math.floor(this.lines / 10) * 80
+      );
     }
     return cleared;
   }

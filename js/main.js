@@ -4,6 +4,14 @@
 
 const THEMES = ['classic', 'neon', 'forest', 'sunset', 'mono'];
 
+// Per-difficulty drop speeds. `base` is the starting gravity interval (ms);
+// `min` is the floor it can be sped up to as the player clears lines.
+const DROP_SPEEDS = {
+  beginner:     { base: 1400, min: 350 },
+  intermediate: { base: 1000, min: 280 },
+  expert:       { base:  700, min: 200 },
+};
+
 const Game = {
   screen: 'menu',
   paused: false,
@@ -54,11 +62,18 @@ const Game = {
       // Reset the shared bag BEFORE the boards so their first spawn
       // both pull piece #0 from the same fresh queue.
       this.bag.reset();
-      this.human.reset();
-      this.aiBoard.reset();
       this.ai.setDifficulty(this.difficulty);
       this.ai.reset();
     }
+    // Apply difficulty-specific drop speeds, then reset both boards so
+    // their dropInterval picks up the new base.
+    const speed = DROP_SPEEDS[this.difficulty];
+    this.human.baseDropInterval = speed.base;
+    this.human.minDropInterval = speed.min;
+    this.aiBoard.baseDropInterval = speed.base;
+    this.aiBoard.minDropInterval = speed.min;
+    this.human.reset();
+    this.aiBoard.reset();
     this.human.syncMode = true;
     this.aiBoard.syncMode = true;
     this.paused = false;
