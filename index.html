@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetroGame — Tetris</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-theme="classic">
+
+  <!-- =================== MAIN MENU =================== -->
+  <section id="screen-menu" class="screen active">
+    <div class="menu-card">
+      <h1 class="title">RETRO<span>TETRIS</span></h1>
+      <p class="subtitle">Hand-tracked &middot; Micro:bit-powered &middot; AI rival</p>
+
+      <div class="device-row">
+        <button id="btn-connect-camera" class="device-btn">Enable Camera</button>
+        <button id="btn-connect-microbit" class="device-btn">Connect Micro:bit</button>
+      </div>
+      <div class="device-status">
+        <span id="status-camera" class="pill off">Camera: off</span>
+        <span id="status-microbit" class="pill off">Micro:bit: off</span>
+      </div>
+
+      <div class="score-row">
+        <div><span class="score-label">YOU</span><span id="menu-score-human">0</span></div>
+        <div><span class="score-label">AI</span><span id="menu-score-ai">0</span></div>
+        <div><span class="score-label">ROUND</span><span id="menu-round">1</span></div>
+      </div>
+
+      <button id="btn-start-round" class="primary-btn">START ROUND</button>
+      <button id="btn-end-game" class="ghost-btn" hidden>END GAME</button>
+
+      <details class="howto">
+        <summary>How to play</summary>
+        <ul>
+          <li><b>Camera:</b> rotate fingers to rotate piece, move hand left/right to shift, push hand down to soft-drop.</li>
+          <li><b>Keyboard fallback:</b> &larr; &rarr; move, &uarr; rotate, &darr; soft drop, Space hard drop.</li>
+          <li><b>Micro:bit:</b> shake to pause; speaker beeps on row clear, win, lose, theme change.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- =================== GAME =================== -->
+  <section id="screen-game" class="screen">
+    <header class="game-hud">
+      <div class="hud-block">
+        <div class="hud-label">YOU</div>
+        <canvas id="board-human" width="200" height="400"></canvas>
+        <div class="hud-stats">
+          <span>Score <b id="hud-human-score">0</b></span>
+          <span>Lines <b id="hud-human-lines">0</b></span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="round-tag">ROUND <span id="hud-round">1</span></div>
+        <div class="theme-tag" id="hud-theme">CLASSIC</div>
+        <div class="vs">VS</div>
+        <div class="match-score">
+          <span><b id="hud-match-human">0</b><br/>YOU</span>
+          <span><b id="hud-match-ai">0</b><br/>AI</span>
+        </div>
+        <div class="cam-wrap">
+          <video id="cam-feed" autoplay playsinline muted></video>
+          <canvas id="cam-overlay" width="240" height="180"></canvas>
+        </div>
+        <div class="cam-debug" id="cam-debug">no camera</div>
+      </div>
+
+      <div class="hud-block">
+        <div class="hud-label">AI</div>
+        <canvas id="board-ai" width="200" height="400"></canvas>
+        <div class="hud-stats">
+          <span>Score <b id="hud-ai-score">0</b></span>
+          <span>Lines <b id="hud-ai-lines">0</b></span>
+        </div>
+      </div>
+    </header>
+  </section>
+
+  <!-- =================== PAUSE OVERLAY =================== -->
+  <div id="screen-pause" class="overlay">
+    <div class="overlay-card">
+      <h2>PAUSED</h2>
+      <p>Shake the micro:bit again or press <kbd>Esc</kbd> to resume.</p>
+      <button id="btn-resume" class="primary-btn">RESUME</button>
+      <button id="btn-quit" class="ghost-btn">QUIT TO MENU</button>
+    </div>
+  </div>
+
+  <!-- =================== ROUND END OVERLAY =================== -->
+  <div id="screen-roundend" class="overlay">
+    <div class="overlay-card">
+      <h2 id="roundend-title">ROUND OVER</h2>
+      <p id="roundend-detail">—</p>
+      <div class="match-score big">
+        <span><b id="end-match-human">0</b><br/>YOU</span>
+        <span><b id="end-match-ai">0</b><br/>AI</span>
+      </div>
+      <button id="btn-next-round" class="primary-btn">NEXT ROUND</button>
+      <button id="btn-end-match" class="ghost-btn">END GAME</button>
+    </div>
+  </div>
+
+  <!-- MediaPipe Hands via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+  <!-- App scripts -->
+  <script src="js/tetris.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/handTracking.js"></script>
+  <script src="js/microbit.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
